@@ -1,0 +1,41 @@
+services:
+  db-test:
+    container_name: postgres-test
+    image: postgres
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - db_test_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432" # Keeps 5432 free for your Dev DB
+    networks:
+      - db_net
+
+  # Optional: A dedicated test-runner container
+  app-test:
+    build: .
+    container_name: image-upload-test
+    environment:
+      NODE_ENV: test
+      DB_HOST: db-test
+      DB_PORT: 5432 # Internal port inside the network
+    depends_on:
+      - db-test
+
+    networks:
+      - db_net
+    command: >
+      sh -c "npx wait-port db-test:5432 && 
+      npm run migration:run &&
+      npm run test && 
+      npm run test:e2e"
+
+networks:
+  db_net:
+    driver: bridge
+
+volumes:
+  db_test_data:

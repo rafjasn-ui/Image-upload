@@ -1,0 +1,37 @@
+services:
+  db:
+    container_name: postgres
+    image: postgres
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      PGDATA: /data/postgres
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - db_data:/data/postgres
+    ports:
+      - "5432:5432"
+    networks:
+      - db_net
+    restart: unless-stopped
+
+  app:
+    build: .
+    container_name: image-upload
+    environment:
+      PORT: ${PORT}
+    ports:
+
+      - "${PORT:-3000}:3000"
+    depends_on:
+      - db
+    networks:
+      - db_net
+
+networks:
+  db_net:
+    driver: bridge
+
+volumes:
+  db_data:
+  db_test_data:
